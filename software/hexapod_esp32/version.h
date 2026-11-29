@@ -18,7 +18,7 @@
 #define VERSION_H
 
 #define FIRMWARE_VERSION_MAJOR 3
-#define FIRMWARE_VERSION_MINOR 2
+#define FIRMWARE_VERSION_MINOR 3
 #define FIRMWARE_VERSION_PATCH 0
 
 // Free-form build tag, e.g. the git describe of the release. package_esp32.py
