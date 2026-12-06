@@ -5,7 +5,7 @@ Arduino-based firmware for the ESP32-powered hexapod robot controller, shared by
 ## Features
 
 - **WiFi Control**: Joins your WiFi network, or falls back to its own access point, with a UDP command interface
-- **Web Controller & Calibration**: Drive the robot from any browser, and adjust and save servo offsets to flash
+- **Web Controller**: Drive, calibrate and set up WiFi from any browser, in a light or dark (cockpit) theme that matches [Hexapod Link](https://github.com/rookidroid/hexapod-link)
 - **Binary UDP Protocol**: Fast and efficient binary packet structure for motion control
 - **18-Servo Control**: Dual PCA9685 PWM drivers (I2C) for coordinated leg movement
 - **OTA Updates**: Wireless firmware updates over WiFi
@@ -31,7 +31,8 @@ Install these libraries through Arduino Library Manager:
 | ArduinoOTA | OTA updates | Included with arduino-esp32 |
 | Preferences | Calibration storage (NVS) | Included with arduino-esp32 |
 | EEPROM | One-time import of older calibrations | Included with arduino-esp32 |
-| WebServer | Calibration UI | Included with arduino-esp32 |
+| WebServer | Web page (drive, calibration, WiFi) | Included with arduino-esp32 |
+| ESPmDNS | `hexapod-<robot>.local` name and OTA discovery | Included with arduino-esp32 |
 
 ## Quick Start
 
@@ -115,7 +116,10 @@ your home network instead, see [Join a WiFi Network](#join-a-wifi-network).
 Out of the box the robot is its own access point. It can join an existing WiFi
 network instead, so your phone or laptop stays on that network while driving it:
 
-1. Open the robot's page and switch to the **WiFi** tab.
+![WiFi tab](../../images/web_wifi.png)
+
+1. Open the robot's page and switch to the **WiFi** tab. The top of the tab shows
+   the current mode, network, address, hostname and signal.
 2. **Scan for networks** and pick yours, or type its name. Enter the password
    (blank for an open network) and press **Save and reboot**.
 3. The robot restarts and joins the network. Reconnect your device to that
@@ -143,6 +147,8 @@ UDP commands go to the robot's address on that network, port 1234.
 The robot serves its own controller page, so a phone, tablet or laptop can drive
 it with nothing installed.
 
+![Drive tab](../../images/web_drive.png)
+
 1. Connect to the robot's WiFi network and open `http://192.168.4.1/` (or the
    robot's address on [your network](#join-a-wifi-network)). The page
    opens on the **Drive** tab, a control panel that fills the whole window.
@@ -157,6 +163,15 @@ it with nothing installed.
    diagonals), **Q** and **E** turn, and **Space** stops.
 4. **Relax** cuts power to the servos so the robot sags to the ground. **Wake**,
    or any control, powers them again.
+5. **Gait speed** sets how fast the gaits play (see [Motion speed](#motion-speed)).
+
+The header shows the robot's name and the network it is on, and a status light:
+green **Idle** when linked, pulsing yellow while **Driving** or **Calibrating**,
+grey when **Relaxed** and red **Offline** when the robot does not answer. The
+button at the far right switches between the light and dark (cockpit) themes;
+until it is used the page follows the device's own setting.
+
+![Drive tab, dark theme](../../images/web_drive_dark.png)
 
 Landscape gives the Android app's layout, with the speed slider and buttons
 between the two pads; in portrait they stack. Tap **Full screen** to hide the
@@ -174,18 +189,18 @@ wins.
 
 The firmware includes a web-based calibration interface to easily adjust servo offsets without recompiling code. These offsets are saved to the ESP32's flash (NVS). Calibrations saved by older firmware in EEPROM are imported automatically on first boot.
 
-![Calibration Interface](../../images/calibration_page.jpg)
+![Calibrate tab](../../images/web_calibrate.png)
 
 ### Calibration Steps:
 
 1. Power on the hexapod and connect your device to its WiFi network (see [Select Your Robot](#2-select-your-robot)).
 2. Open a web browser, navigate to `http://192.168.4.1/` and switch to the **Calibrate** tab.
 3. Click the **Enter calibration** button. The robot will move to its neutral calibration posture.
-4. Use the `+` and `-` buttons for each joint on the web interface to fine-tune the positions. Offsets are limited to ±100 ticks.
+4. Use the `+` and `-` buttons (or type a value) for each joint to fine-tune the positions. Legs are named Right/Left Leg 1-3 from front to back, and joints 1-3 outward from the body (coxa, femur, tibia). Offsets are servo ticks, about 0.44° each, limited to ±100. Every change applies at once.
    - The goal is to align the legs such that the coxa (shoulder) is parallel to the body, the femur (thigh) is horizontal, and the tibia (calf) is vertical.
    - Adjust the offsets until all legs are perfectly aligned and the robot stands evenly.
-5. Once satisfied with the posture, click **Save to robot**. This will permanently save the calibration values to flash.
-6. Click **Exit**. The robot eases back to its standby posture.
+5. Once satisfied with the posture, click **Save to robot**. This will permanently save the calibration values to flash; unsaved offsets are lost at the next reboot. **Reload** re-reads the offsets the robot is currently using.
+6. Click **Exit**, or switch to the **Drive** tab. The robot eases back to its standby posture.
 
 *Note: You no longer need to manually edit offsets in `config.h`. If you wish to backup your offsets, the web interface will print the configured arrays to the Serial Monitor when you click save.*
 
@@ -382,7 +397,7 @@ can model and drive it without its own copy of every robot's config:
 ```json
 {
   "protocol": 1,
-  "firmware": {"version": "3.2.0", "build": "v3.2.0"},
+  "firmware": {"version": "3.3.0", "build": "v3.3.0"},
   "name": "nougat",
   "ssid": "hexapod_nougat",
   "wifi_mode": "ap",
@@ -456,13 +471,13 @@ hexapod_esp32/
 ├── hexapod_esp32.ino    # setup() / loop() and the shared system state
 ├── motion_control.ino   # PWM drivers, motion engine, every write to a servo
 ├── realtime.ino         # Real-time pose streaming and its slew limiter
-├── network.ino          # WiFi AP, OTA, UDP endpoint and packet parsing
+├── network.ino          # WiFi (saved network or AP), mDNS, OTA, UDP, packet parsing
 ├── calibration.ino      # Servo offsets loaded from / saved to flash (NVS)
-├── web_ui.ino           # HTTP routes: drive, calibration, speed, /robot_config
+├── web_ui.ino           # HTTP routes: drive, calibration, speed, WiFi, /robot_config
 ├── hexapod.h            # Shared state and module interfaces
 ├── protocol.h           # UDP packet layouts and magic numbers
 ├── version.h            # Firmware version and build tag
-├── web_page.h           # Drive and calibration page served from flash
+├── web_page.h           # Drive, calibration and WiFi page served from flash
 ├── config.h             # Hardware config, pin mappings, calibration
 ├── robot.h              # Selects the robot the firmware is built for
 ├── motion.h             # Includes the selected robot's motion tables
