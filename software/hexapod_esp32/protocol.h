@@ -42,7 +42,7 @@ enum RobotCommand : uint8_t {
 
 // Packet discriminators. The first byte of every binary packet selects the
 // protocol, so new packet types can be added without disturbing old clients.
-const uint8_t MAGIC_MOTION = 0xA5;  // Pre-programmed motion command (legacy)
+const uint8_t MAGIC_MOTION = 0xA5;  // Pre-programmed motion command
 const uint8_t MAGIC_POSE = 0xA6;    // Real-time 18-servo pose
 const uint8_t MAGIC_SESSION = 0xA7; // Real-time session control
 const uint8_t MAGIC_VERSION = 0xA8; // Firmware version query (answered)

@@ -217,7 +217,9 @@ length (the motion and session packets are both 6 bytes).
 | `0xA7` | Session control | 6 B | Enter/leave real-time mode, relax, keep-alive |
 | `0xA8` | Version query | 5 B | Ask for the firmware version; the robot replies |
 
-All packets are little-endian and unpadded (`#pragma pack(1)`).
+All packets are little-endian and unpadded (`#pragma pack(1)`). Packets with any
+other magic byte or the wrong length are ignored; the old plain-text commands
+(`":walk0:"` and so on) are no longer accepted.
 
 ### Motion command (`0xA5`)
 

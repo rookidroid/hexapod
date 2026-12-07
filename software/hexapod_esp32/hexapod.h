@@ -43,7 +43,7 @@ typedef int16_t Pose[6][3];
  */
 struct MotionConfig
 {
-  const char *cmd; // UDP command string
+  const char *cmd; // Motion name, listed by GET /robot_config
   int length;      // Number of steps in sequence
   const Pose *lut; // LUT: [step][leg][joint]
 };

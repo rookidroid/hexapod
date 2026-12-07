@@ -54,6 +54,7 @@ This agile, 3D-printed hexapod robot is designed to work with either a Raspberry
 - **Robust, durable structure**: 3D-printed parts designed for strength and easy assembly
 - **WiFi-enabled remote control**: Control your hexapod wirelessly from your smartphone or computer
 - **Smooth, agile movement**: Advanced motion algorithms for natural walking patterns
+- **Drive from any browser**: the robot's own web page has drive controls, calibration and WiFi setup, with nothing to install (ESP32)
 - **Web-based calibration interface**: Easy servo calibration through your browser with real-time adjustment (ESP32)
 - **Real-time pose streaming**: Drive all 18 servos live from a computer over UDP (ESP32)
 - **Over-the-air (OTA) firmware updates**: Update firmware without cables for easy maintenance
@@ -66,9 +67,9 @@ This agile, 3D-printed hexapod robot is designed to work with either a Raspberry
 | **Actuators** | 18 × MG92B micro servos, 180° travel |
 | **Controller** | ESP32 with dual PCA9685 PWM drivers (I²C `0x40` / `0x41`), or Raspberry Pi Pico W/2W driving the servos through PicoPWM |
 | **Power** | 2 × 18650 Li-ion in series (2S) — 7.4 V nominal, 8.4 V fully charged |
-| **Connectivity** | 2.4 GHz WiFi Access Point (the robot hosts its own network) |
-| **Control** | UDP on `192.168.4.1:1234` — binary protocol on the ESP32, text commands on both boards |
-| **Web interface** | Servo calibration at `http://192.168.4.1` (ESP32 firmware) |
+| **Connectivity** | 2.4 GHz WiFi: hosts its own access point, or joins your home network (ESP32 firmware) |
+| **Control** | Browser, Android app, or binary UDP protocol on port `1234` (ESP32); Android app on the legacy Pico firmware |
+| **Web interface** | Drive, servo calibration and WiFi setup at `http://192.168.4.1` (ESP32 firmware) |
 | **Real-time streaming** | All 18 joints at 50 Hz, with per-joint slew limiting and a 1 s failsafe (ESP32 firmware) |
 | **Firmware updates** | USB or over-the-air (OTA) over WiFi |
 | **Resolution** | ~0.44° per servo tick (410 ticks over 180°) |
@@ -230,7 +231,7 @@ _Refer to the fully assembled robot images for correct foot orientations_
 - **USB cable** compatible with your controller board
 - **Required Libraries** (install via Arduino Library Manager):
   - ESP32: `Adafruit_PWMServoDriver` (for PCA9685 control)
-  - ESP32: `AsyncUDP` and `ArduinoOTA` (included with arduino-esp32)
+  - ESP32: `AsyncUDP`, `ArduinoOTA`, `Preferences`, `EEPROM`, `WebServer` and `ESPmDNS` (included with arduino-esp32)
   - Pico: No additional libraries needed (uses custom PicoPWM)
 
 ### Step-by-Step Installation
@@ -262,6 +263,7 @@ _Refer to the fully assembled robot images for correct foot orientations_
 
 5. **Open and Configure Code**:
    - Open [`hexapod_esp32.ino`](../../software/hexapod_esp32/hexapod_esp32.ino)
+   - **Shortcut:** download `hexapod_mochi_<version>.zip` from the [latest release](https://github.com/rookidroid/hexapod/releases/latest) and open `hexapod_mochi/hexapod_mochi.ino`. It has this robot already selected, so you can skip the `robot.h` step below.
    - Select this robot in [`robot.h`](../../software/hexapod_esp32/robot.h): `#define ROBOT_MOCHI` must be the only uncommented `ROBOT_*` line. The same firmware drives every robot in the family; this picks Mochi's motion tables and settings.
 
      ```cpp
@@ -285,7 +287,7 @@ _Refer to the fully assembled robot images for correct foot orientations_
    - Connect ESP32 via USB
    - Select correct COM port in Tools → Port
    - Click Upload button
-   - Open Serial Monitor (115200 baud) to see the WiFi AP IP address (default: 192.168.4.1)
+   - Open Serial Monitor (115200 baud): the banner should read `Robot: mochi, firmware …` (any other name means the wrong robot is selected), followed by the WiFi IP address (default: 192.168.4.1)
 
 #### Option 2: Raspberry Pi Pico Setup (legacy)
 
@@ -345,84 +347,136 @@ The gaits in `motion.h` are generated, not hand-written. Every table is derived 
 
 #### Connection
 
-The robot hosts its own Access Point — connect your phone or computer to it directly; it never joins your home router.
+Out of the box the robot hosts its own WiFi access point: connect your phone or computer to it directly. It can also [join your home network](#join-your-home-wifi).
 
 | Setting | Default | Where to change it |
 | ------- | ------- | ------------------ |
 | WiFi SSID | `hexapod` | `APSSID` in `src/robots/mochi/robot_config.h` |
 | WiFi password | `hexapod_1234` | `APPSK` in `config.h` |
-| Robot IP | `192.168.4.1` | Fixed by the board's AP (ESP32 and Pico alike) |
+| Robot IP | `192.168.4.1` | Fixed on the robot's own access point |
+| Hostname | `hexapod-mochi.local` | Set from the robot name; used on your home network and for OTA |
 | UDP port | `1234` | `UDP_PORT` in `config.h` |
-| Web interface | `http://192.168.4.1` | ESP32 firmware only |
+| Web page | `http://192.168.4.1` | Drive, Calibrate and WiFi tabs |
+
+The legacy Pico firmware uses the SSID `hexapod`, has no web page, and is driven with the [Android app](#android-app).
 
 1. **Power on the hexapod** - connect the batteries and flip the toggle switch
-2. **Join its WiFi network** - the robot runs its stand-up sequence as soon as a client connects
-3. **Send commands** to `192.168.4.1:1234`, or open `http://192.168.4.1` for the calibration interface
+2. **Join its WiFi network** - the robot runs its stand-up sequence as soon as a client connects, so give its legs room
+3. **Open `http://192.168.4.1`** to drive it from the browser, or send UDP commands to `192.168.4.1:1234`
+
+#### Drive from a Browser
+
+The robot serves its own controller page, so a phone, tablet or laptop can drive it with nothing installed.
+
+![Drive tab](../../images/web_drive.png)
+
+- The page opens on the **Drive** tab. **Hold** a control to move and let go to stop.
+- The **dial** (right) walks in eight directions on its inner ring; the outer ring does fast forward/backward at the top and bottom and turns in place at the sides. The centre is Stop.
+- The **grid** (left) plays the body moves (rotate X/Y/Z, twist) and the climbing gait.
+- On a keyboard, **W A S D** or the arrow keys walk, **Q** / **E** turn and **Space** stops.
+- **Gait speed** starts at 60 % after every power-up. **Relax** cuts power to the servos so the robot sinks to the ground; **Wake**, or any control, powers them again.
+- If the phone drops off the WiFi or the page goes to the background, the robot stops by itself within 500 ms.
+
+The header shows a status light (**Idle**, **Driving**, **Calibrating**, **Relaxed** or **Offline**) and a button that switches between the light and dark themes. See [Drive from a Browser](../../software/hexapod_esp32/README.md#drive-from-a-browser) in the firmware README for the full controls.
+
+#### Join Your Home WiFi
+
+The robot can join an existing 2.4 GHz network instead, so your phone or laptop keeps its internet connection while driving it.
+
+![WiFi tab](../../images/web_wifi.png)
+
+1. Open the robot's page and switch to the **WiFi** tab.
+2. Click **Scan for networks** and pick yours (or type its name), enter the password and click **Save and reboot**.
+3. Reconnect your device to that network and open `http://hexapod-mochi.local/`, or the address your router gave the robot (the Serial Monitor prints it too).
+
+At every boot the robot tries the saved network for 10 seconds. If it cannot connect, it starts its own `hexapod` access point as usual, so a mistake never locks you out: join it, open `http://192.168.4.1/` and fix the settings. **Forget network** clears the saved network and reboots into access point mode. On your home network the robot stands up when a client first talks to it (the page loads or a UDP packet arrives) rather than when a device joins its access point.
 
 #### Sending UDP Commands
 
-The hexapod listens on UDP port `1234`. The ESP32 firmware speaks a binary protocol in which the **first byte selects the packet type**; the Pico firmware and older clients use the plain-text commands below.
+The hexapod listens on UDP port `1234` (`192.168.4.1` on its own access point, or its address on your network). Four binary packet types share the port, and the **first byte selects the packet type**. All packets are little-endian and unpadded.
 
-| Magic  | Packet          | Size | Purpose                                      |
-| ------ | --------------- | ---- | -------------------------------------------- |
-| `0xA5` | Motion command  | 6-7 B | Play one of the built-in gait look-up tables |
-| `0xA6` | Real-time pose  | 44 B | Stream raw servo positions for all 18 joints |
-| `0xA7` | Session control | 6 B  | Enter/leave real-time mode, relax, keep-alive |
+| Magic  | Packet          | Size   | Purpose                                         |
+| ------ | --------------- | ------ | ----------------------------------------------- |
+| `0xA5` | Motion command  | 6-7 B  | Play one of the built-in gaits, optionally at a set speed |
+| `0xA6` | Real-time pose  | 44 B   | Stream raw servo positions for all 18 joints    |
+| `0xA7` | Session control | 6 B    | Enter/leave real-time mode, relax, keep-alive   |
+| `0xA8` | Version query   | 5 B    | Ask for the firmware version; the robot replies |
 
-A motion command is the magic byte, a command ID, and a 32-bit sequence number — little-endian and unpadded:
+##### Motion Commands (`0xA5`)
+
+Byte 0 is the magic number, byte 1 the command ID, and bytes 2-5 a 32-bit sequence number. An optional byte 6 sets the gait speed in percent of the tuned speed (20-100; `0` leaves it unchanged). Speed starts at **60 %** after boot, and the **Gait speed** slider on the Drive tab changes it too. See [Motion speed](../../software/hexapod_esp32/README.md#motion-speed).
+
+**Failsafe:** the robot returns to standby if no packet arrives for 500 ms, so keep resending the command while it should move.
+
+| ID  | Action                 |
+| --- | ---------------------- |
+| 0   | Stop and hold position |
+| 1   | Walk forward           |
+| 2   | Walk backward          |
+| 3   | Walk right at 45°      |
+| 4   | Walk right at 90°      |
+| 5   | Walk right at 135°     |
+| 6   | Walk left at 45°       |
+| 7   | Walk left at 90°       |
+| 8   | Walk left at 135°      |
+| 9   | Fast walk forward      |
+| 10  | Fast walk backward     |
+| 11  | Turn left in place     |
+| 12  | Turn right in place    |
+| 13  | Climbing gait forward  |
+| 14  | Climbing gait backward |
+| 15  | Body rotation — pitch  |
+| 16  | Body rotation — roll   |
+| 17  | Body rotation — yaw    |
+| 18  | Body twist motion      |
+
+**Example (Python):**
 
 ```python
 import socket
 import struct
 
-# 0xA5 (magic), 1 (Walk forward), 0 (sequence number)
-packet = struct.pack("<BBI", 0xA5, 1, 0)
+# 0xA5 (magic), 1 (Walk forward), 0 (sequence number), 60 (speed %)
+packet = struct.pack("<BBIB", 0xA5, 1, 0, 60)
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.sendto(packet, ("192.168.4.1", 1234))
 ```
 
-Append an optional seventh byte to set the gait speed, in percent of the tuned speed (20-100; `0` leaves it unchanged). The ESP32 firmware starts at **60 %**, so clients sending only the 6-byte form walk at 60 % unless the speed is raised from the **Motion Speed** slider at `http://192.168.4.1`. See the [firmware README](../../software/hexapod_esp32/README.md#motion-speed) for details.
+##### Session Control (`0xA7`)
 
-| ID  | Action                  | Text command    |
-| --- | ----------------------- | --------------- |
-| 0   | Stop and hold position  | `standby`       |
-| 1   | Walk forward            | `walk0`         |
-| 2   | Walk backward           | `walk180`       |
-| 3   | Walk right at 45°       | `walkr45`       |
-| 4   | Walk right at 90°       | `walkr90`       |
-| 5   | Walk right at 135°      | `walkr135`      |
-| 6   | Walk left at 45°        | `walkl45`       |
-| 7   | Walk left at 90°        | `walkl90`       |
-| 8   | Walk left at 135°       | `walkl135`      |
-| 9   | Fast walk forward       | `fastforward`   |
-| 10  | Fast walk backward      | `fastbackward`  |
-| 11  | Turn left in place      | `turnleft`      |
-| 12  | Turn right in place     | `turnright`     |
-| 13  | Climbing gait forward   | `climbforward`  |
-| 14  | Climbing gait backward  | `climbbackward` |
-| 15  | Body rotation — pitch   | `rotatex`       |
-| 16  | Body rotation — roll    | `rotatey`       |
-| 17  | Body rotation — yaw     | `rotatez`       |
-| 18  | Body twist motion       | `twist`         |
+Same 6-byte layout as a motion command, with an action in byte 1:
 
-The real-time pose (`0xA6`) and session control (`0xA7`) packets, their field layouts and the failsafe behaviour are documented in the [ESP32 UDP command reference](../../software/hexapod_esp32/README.md#udp-command-reference).
+| Action | Name  | Effect                                                 |
+| ------ | ----- | ------------------------------------------------------ |
+| 0      | Exit  | Leave real-time mode, resume LUT playback from standby |
+| 1      | Enter | Enter real-time mode, holding the current posture      |
+| 2      | Relax | Disable both PWM drivers so the servos go limp; any motion command, pose or Enter wakes them |
+| 3      | Ping  | Keep-alive; resets the failsafe timer                  |
 
-**Text commands:** both firmwares accept plain command strings (the `Text command` column above), e.g. `sock.sendto(b":walk0:", ("192.168.4.1", 1234))`. The `:` delimiters are optional — leading delimiters are skipped and the command ends at the first one. This is the only interface on the Pico; new ESP32 clients should use the binary protocol.
+##### Real-Time Pose (`0xA6`)
 
-**Boot Behavior:** The robot automatically performs a boot sequence (stands up) when a client connects to its WiFi network.
+A 44-byte packet carrying raw servo ticks for all 18 joints, which bypasses the motion look-up tables entirely. Receiving one implicitly enters real-time mode, and each joint then slews toward its target by at most `max_step` ticks per 20 ms cycle. If no packet arrives for 1 second the robot eases back to standby and returns to LUT control, so send a ping while idle. Sending a motion command (`0xA5`) also leaves real-time mode, so the two control styles cannot fight over the servos.
+
+##### Version Query (`0xA8`)
+
+The only packet the robot answers: it replies with the protocol version, the firmware version and the build tag. Firmware older than this packet does not answer, so use a receive timeout.
+
+See the [ESP32 UDP command reference](../../software/hexapod_esp32/README.md#udp-command-reference) for the full field layouts, tick scale and examples, and [Robot Config (HTTP)](../../software/hexapod_esp32/README.md#robot-config-http) for `GET /robot_config`, which describes the robot to clients such as Hexapod Link.
+
+**Boot Behavior:** The robot automatically performs a boot sequence (stands up) when a client connects to its access point, or, on your home network, when a client first opens its page or sends it a packet.
 
 ### Over-The-Air (OTA) Updates
 
-Both ESP32 and Pico support wireless firmware updates:
+After the first USB upload, the ESP32 can be updated over WiFi:
 
-1. **Power on** the robot and **connect** to its WiFi network
-2. In Arduino IDE, go to **Tools → Port → Network Ports**
-3. Select the hexapod from network ports
-4. Click **Upload** as normal
+1. **Power on** the robot and **connect** to its WiFi network (or the home network it has joined)
+2. In Arduino IDE, go to **Tools → Port → Network Ports** and select `hexapod-mochi`
+3. Click **Upload** as normal. The servos go limp while the new firmware is written
 
 **Important Notes:**
 
-- For ESP32: OTA survives binary motion commands (`0xA5`), but is switched off once the robot enters real-time mode or receives a text command. Reboot to re-enable it.
+- OTA is switched off by the first motion command or real-time session from any client, including the Drive tab. Reboot the robot before uploading.
+- OTA has no password by default, so anyone on the robot's network can flash it. Define `OTA_PASSWORD` in `config.h` to require one.
 - For Pico: Ensure Flash Size includes "FS: 1MB" in board settings for OTA to work.
 
 ### Troubleshooting
@@ -446,14 +500,15 @@ Both ESP32 and Pico support wireless firmware updates:
 **WiFi connection issues:**
 
 - Verify the SSID (`src/robots/mochi/robot_config.h`) and password (`config.h`) (default: hexapod/hexapod_1234)
-- The hexapod creates an **Access Point** - connect to it, don't look for it on your router
+- By default the hexapod creates its own **Access Point**: connect to it directly
+- If it has joined your home network, open `http://hexapod-mochi.local` or the address your router gave it. If it cannot join within 10 s it falls back to its own access point
 - Ensure your device supports 2.4GHz WiFi (5GHz not supported)
 - Default IP is always `192.168.4.1` when connected to the hexapod's AP
 
 **OTA not working:**
 
-- For ESP32: real-time mode and text commands turn OTA off - reboot to re-enable
-- Ensure you're connected to the hexapod's WiFi network
+- For ESP32: the first motion command or real-time session (including from the Drive tab) turns OTA off - reboot to re-enable
+- Ensure you're connected to the hexapod's WiFi network (or the home network it joined)
 - Check firewall settings on your computer
 - For Pico: Verify Flash Size setting includes "FS: 1MB"
 
@@ -488,23 +543,26 @@ All servos should be at 90° (neutral position) when the legs are in the referen
 
 ### Calibration Procedure
 
-The hexapod now includes a **web-based calibration interface** that makes the calibration process much easier - no need to repeatedly edit code and re-upload firmware!
+The ESP32 firmware has a **web-based calibration page**: no editing code or re-uploading firmware. Offsets are saved to the ESP32's flash.
 
-#### Step 1: Access the Calibration Interface
+_For the Pico version, adjust `left_offset_ticks` and `right_offset_ticks` in [`config.h`](../../software/hexapod_pico/config.h) and re-upload the firmware instead._
 
-1. **Upload Firmware**: Flash the code to your controller with default offset values
-2. **Power On**: Connect batteries and turn on the hexapod
-3. **Connect to WiFi**: Join the hexapod's WiFi network (default SSID: `hexapod`)
-4. **Open Browser**: Navigate to `http://192.168.4.1`
+> **Tip:** calibration only trims a few degrees. It works best when every servo horn was fitted with its servo centred: before assembly, plug the servos into the board, open the **Calibrate** tab and click **Enter calibration**. On a freshly flashed board every servo moves to 90°. Then fit each horn with its joint in the neutral pose below.
 
-![Calibration Web Interface](./images/calibration_page.jpg)
+#### Step 1: Open the Calibrate Tab
 
-#### Step 2: Enter Calibration Mode
+1. **Power on**: stand the robot on a box with its legs free, connect the batteries and turn it on. It stands up as soon as you connect
+2. **Connect**: join the `hexapod` WiFi network (password `hexapod_1234`), or use your home network if the robot has joined it
+3. **Open the page**: go to `http://192.168.4.1` (or `http://hexapod-mochi.local`) and switch to the **Calibrate** tab
 
-1. Click the **"Enter Calibration Mode"** button
-   - The hexapod will stop motion execution
-   - All current offset values will be loaded
-   - A grid showing all 6 legs (18 servos) will appear
+![Calibrate tab](../../images/web_calibrate.png)
+
+#### Step 2: Enter Calibration
+
+1. Click **Enter calibration**
+   - The robot moves to its calibration posture: every servo at 90° plus its offset
+   - The status light shows **Calibrating**
+   - The grid shows all 18 servos as seen from above, facing forward: Left Leg 1-3 on the left, Right Leg 1-3 on the right, front to back; Joint 1-3 run outward from the body (coxa, femur, tibia)
 
 2. **Check Leg Positions**: Compare each leg with the reference images below
    - **Coxa (hip) joint**: Should be perpendicular to body
@@ -515,33 +573,22 @@ The hexapod now includes a **web-based calibration interface** that makes the ca
 
 For each misaligned servo:
 
-1. **Locate the servo** in the web interface:
-   - Left column: Left Leg 1, 2, 3
-   - Right column: Right Leg 1, 2, 3
-   - Each leg has 3 joints: Joint 1 (coxa), Joint 2 (femur), Joint 3 (tibia)
-
-2. **Adjust the offset value**:
-   - Use **+** and **-** buttons for fine adjustment (±1 tick per click)
-   - Or type a value directly in the input field
-   - Changes apply immediately to the servo
-   - 1 tick ≈ 0.44° for most servos
-
-3. **Observe the movement** and continue adjusting until the servo reaches the correct position
+1. Use the **+** and **-** buttons (1 tick ≈ 0.44° per click) or type a value. Changes apply immediately; offsets are limited to ±100 ticks
+2. Work through **one leg at a time** until every joint matches the neutral pose
+3. If a joint needs more than ±25 ticks, its horn is a spline tooth off: switch off, refit the horn one tooth over, and set that offset back near 0
 
 #### Step 4: Save Your Calibration
 
-1. Once all servos are properly aligned, click **"Save Offsets"**
-   - Offset values are saved to **EEPROM** (persistent storage)
-   - Values are also printed to Serial Monitor as backup
-   - The hexapod will remember these values even after power cycles
-
-2. **Now tighten the servo horn screws** - With each servo in its correct neutral position, firmly tighten the small screws on each servo horn to secure them in place
-
-3. Click **"Exit Calibration Mode"** to resume normal operation
+1. Click **Save to robot** and wait for *Offsets saved to flash!*
+   - The offsets survive power cycles; **unsaved changes are lost at the next reboot**
+   - The Serial Monitor also prints the offset arrays as a backup
+   - **Reload** re-reads the offsets the robot is currently using
+   - Calibrations saved in EEPROM by older firmware are imported automatically on first boot
+2. Check that every servo horn screw is tight
 
 #### Step 5: Test Walking
 
-Send a walking command to verify smooth motion. If adjustments are needed, simply re-enter calibration mode and fine-tune.
+Click **Exit** (or switch to the **Drive** tab) and the robot eases back to its standby posture. Put it on the floor and walk it forward from the Drive tab. If walking looks uneven, re-enter calibration and fine-tune.
 
 ### Reference Images
 
@@ -559,7 +606,7 @@ Send a walking command to verify smooth motion. If adjustments are needed, simpl
 - **Start with one leg**: Calibrate completely before moving to the next
 - **Make small adjustments**: Use the +/- buttons for precise control (±1 tick per click)
 - **Real-time feedback**: Servos respond immediately as you adjust values
-- **Save your work**: Don't forget to click "Save Offsets" when done!
+- **Save your work**: Don't forget to click **Save to robot** when done!
 - **Check screw tightness**: Loose servo horns will affect calibration
 - **Servo horn position**: If offsets exceed ±25 ticks, consider repositioning the servo horn physically
 

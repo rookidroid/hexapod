@@ -339,8 +339,8 @@ void replyVersion(AsyncUDPPacket &packet)
 /**
    @brief Switch to LUT playback of a motion (UDP task).
 
-   Shared by the binary and the legacy string commands, so both leave real-time
-   mode, wake relaxed servos and disable OTA the same way.
+   Shared by the UDP motion packet and the web page's /motion route, so both
+   leave real-time mode, wake relaxed servos and disable OTA the same way.
    @param motion_idx Index into motion_config[]
 */
 void selectMotion(int motion_idx)
@@ -355,9 +355,10 @@ void selectMotion(int motion_idx)
 }
 
 /**
-   @brief Parse UDP command string and update motion mode.
-   @param data Command data buffer
-   @param length Length of command data
+   @brief Dispatch one UDP packet by its magic byte. Packets with an unknown
+   magic byte or the wrong length are ignored.
+   @param data Packet data
+   @param length Packet length in bytes
 */
 void parseCommand(char *data, size_t length)
 {
@@ -461,57 +462,14 @@ void parseCommand(char *data, size_t length)
     return;
   }
 
-  // Fallback to legacy string parsing
-  // Command buffer with space for null terminator
-  char command[32] = {0};
-  size_t cmd_len = 0;
-
-  // Parse command string from UDP packet
-  // Stops at delimiters: ':', '\n', '\r', '\0'
-  for (size_t i = 0; i < length && i < sizeof(command) - 1; i++)
-  {
-    char c = data[i];
-
-    // Check for delimiters that end the command
-    if (c == ':' || c == '\n' || c == '\r' || c == '\0')
-    {
-      if (cmd_len > 0)
-      {
-        command[cmd_len] = '\0';
-        break;
-      }
-      continue; // Skip leading delimiters
-    }
-
-    // Add character to command buffer
-    command[cmd_len++] = c;
-  }
-
-  // Null-terminate if we reached the end without a delimiter
-  if (cmd_len > 0 && cmd_len < sizeof(command))
-  {
-    command[cmd_len] = '\0';
-  }
-
-  if (cmd_len == 0)
-    return;
-
-  // Find matching command and set motion index
-  for (size_t i = 0; i < motion_config_count; i++)
-  {
-    if (strcmp(command, motion_config[i].cmd) == 0)
-    {
-      selectMotion(i);
+  // Anything else is not a packet this firmware understands.
 #if HEXAPOD_DEBUG
-      Serial.print("Command received: ");
-      Serial.println(command);
+  Serial.print("Ignored UDP packet: magic 0x");
+  Serial.print(magic, HEX);
+  Serial.print(", ");
+  Serial.print(length);
+  Serial.println(" bytes");
 #endif
-      return;
-    }
-  }
-
-  Serial.print("Unknown command: ");
-  Serial.println(command);
 }
 
 /**
