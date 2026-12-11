@@ -156,6 +156,11 @@ static bool connectStation()
 
   // A router blip later on reconnects on its own
   WiFi.setAutoReconnect(true);
+  // Keep the radio awake. In the default modem sleep it dozes between the
+  // router's beacons (~100 ms), which holds streamed poses back and delivers
+  // them in bursts: the robot stalls, then jumps. The servos draw far more
+  // than the radio saves.
+  WiFi.setSleep(false);
   Serial.print("Station IP address: ");
   Serial.println(WiFi.localIP());
   return true;
