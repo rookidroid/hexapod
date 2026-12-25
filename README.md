@@ -1,5 +1,7 @@
 # <img src="./images/hexapod-logo.svg" alt="logo" width="128"/> Hexapod
 
+🇻🇳 **[Tiếng Việt · Hướng dẫn DIY, sơ đồ đấu dây và thông số kỹ thuật](./README.vi.md)**
+
 A family of 18-DOF, 3D-printed hexapod robots powered by an ESP32. Walk them from your phone over WiFi, or stream poses to them live from a computer. All the robots run the same firmware and gait generator. What differs is their frame, servos and dimensions.
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](./LICENSE)
