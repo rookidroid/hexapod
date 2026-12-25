@@ -1,0 +1,413 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hexapod • Tự chế robot sáu chân</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192f35;background:#f8f9f6;font:16px/1.65 system-ui,sans-serif}header{background:#102f33;color:white;padding:44px max(5%,(100% - 1180px)/2);border-bottom:5px solid #e95a2e}header b{font: bold 14px monospace;letter-spacing:3px;color:#ff986b}h1{font-size:clamp(34px,5vw,66px);line-height:1.12;margin:16px 0;letter-spacing:-.035em}header p{max-width:685px;color:#d2e7e3;margin:0}main{max-width:1220px;margin:auto;display:grid;grid-template-columns:245px minmax(0,1fr);gap:4%;padding:0 20px 60px}nav{position:sticky;top:20px;align-self:start;padding-top:24px}nav a{display:flex;gap:12px;text-decoration:none;color:inherit;padding:10px 6px;font-size:14px;border-bottom:1px solid #dae1dd}nav b,small{color:#bc3d13;font-family:monospace}nav a:hover,nav a.active{background:#e1eeea;color:#005e55}button{font:inherit;cursor:pointer;color:#005e55;background:transparent;border:0}nav button{margin:18px 0;border:1px solid;border-radius:6px;padding:6px 15px}section{padding:34px 0 18px;border-bottom:1px solid #ccd8d6}h2{font-size:clamp(23px,3vw,30px);line-height:1.3;margin:0 0 20px;letter-spacing:-.025em}small{margin-right:14px}a{color:#006459;text-underline-offset:3px}table{border-collapse:collapse;width:100%;background:white;font-size:15px}td,th{padding:10px 14px;border-bottom:1px solid #dee5e3;text-align:left}th{background:#20484c;color:white}tr.even{background:#eff4f2}#s1 table{table-layout:fixed;min-width:540px}#s1 th{font-size:19px}img{width:100%;vertical-align:middle;border-radius:5px}.scroll,pre{overflow:auto}code{font-size:.94em;color:#174b50}pre{background:#e6efec;padding:14px}blockquote{background:#fff0df;border-left:4px solid #dc5928;margin:20px 0;padding:1px 20px}li{margin:10px 0}ol,ul{padding-left:24px}.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.photo{font-size:14px;padding:0;max-width:260px}.photo img{cursor:zoom-in}.photo:hover{outline:2px solid teal}dialog{padding:0;border:0;max-width:96vw;max-height:94vh}dialog::backdrop{background:#061819dc}dialog button{position:sticky;top:0;background:#153a3d;color:white;padding:10px;width:100%}dialog img{width:min(92vw,1050px);display:block;cursor:zoom-in}dialog img.zoom{width:1800px;cursor:zoom-out}hr{margin:32px 0;border:0;border-top:1px solid #ccc}hr+p{font-size:14px}
+@media(max-width:900px){main{display:block;padding:0 16px}nav{position:static;display:flex;overflow:auto;padding:10px 0;gap:10px;white-space:nowrap}nav button{margin:0}header{padding:30px 18px}.gallery{grid-template-columns:repeat(2,1fr)}td,th{padding:8px}table{font-size:14px}#s7 table{min-width:420px}}
+@media print{nav,dialog{display:none}main{display:block}header,body,th,header p{background:white;color:black}tr,blockquote,h2{break-inside:avoid}h2{break-after:avoid}.scroll,pre{overflow:visible;white-space:normal}code{overflow-wrap:anywhere}body,table{font-size:11pt}.photo{max-width:140px}}
+</style><header><b>HEXAPOD &nbsp; / &nbsp; DIY • ESP32</b><h1>Tự chế robot sáu chân</h1>
+<p>Từ tệp in 3D đến bước đi đầu tiên với ESP32. Mỗi chân có ba khớp điều khiển độc lập. Sáu chân dùng tổng cộng <strong>18 servo</strong>, tương ứng 18 bậc tự do.</p>
+</header><main><nav aria-label="Mục lục"><a href="#s1"><b>01</b>Chọn khung và servo</a><a href="#s2"><b>02</b>Chuẩn bị linh kiện</a><a href="#s3"><b>03</b>In thử một chân</a><a href="#s4"><b>04</b>Nạp chương trình ESP32</a><a href="#s5"><b>05</b>Đấu dây và đặt tâm servo</a><a href="#s6"><b>06</b>Lắp thân và sáu chân</a><a href="#s7"><b>07</b>Cân chỉnh 18 khớp</a><a href="#s8"><b>08</b>Chạy thử và điều khiển</a><a href="#s9"><b>09</b>Xử lý sự cố</a><button onclick="print()">In hướng dẫn</button></nav><article><section id="s1"><h2><small>01</small>Chọn khung và servo</h2>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Nougat</th>
+<th>Mochi</th>
+<th>Macaroon</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><img src="robots/nougat/images/nougat_1.jpg" alt="Nougat" /></td>
+<td><img src="robots/mochi/images/hexapod_photo.jpg" alt="Mochi" /></td>
+<td><img src="robots/macaroon/images/hexapod-macaroon.jpg" alt="Macaroon" /></td>
+</tr>
+<tr class="even">
+<td>18 × 21G kỹ thuật số</td>
+<td>18 × MG92B micro</td>
+<td>18 × loại 25 kg kỹ thuật số</td>
+</tr>
+<tr class="odd">
+<td>38 / 54 / 97 mm</td>
+<td>36 / 44 / 85 mm</td>
+<td>62 / 76 / 132 mm</td>
+</tr>
+<tr class="even">
+<td>2 × 18650 · 2S1P</td>
+<td>2 × 18650 · 2S</td>
+<td>4 × 18650 · 2S2P</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/netzerolabs/hexapod/tree/main/robots/nougat/3d%20print/">Tệp in Nougat</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/tree/main/robots/mochi/3d%20print/">Tệp in Mochi</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/tree/main/robots/macaroon/3d%20print/">Tệp in Macaroon</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Ba kích thước lần lượt là chiều dài các đoạn <strong>coxa</strong> (hông), <strong>femur</strong> (đùi) và <strong>tibia</strong> (cẳng chân), tính từ thân ra ngoài. Mochi có các đoạn chân ngắn nhất. Nếu đã có servo, hãy kiểm tra kích thước vỏ, tai bắt vít và trục trước khi chọn bộ tệp in. Cả ba mẫu dùng servo góc 180°.</p>
+<blockquote>
+<p><strong>Riêng Macaroon</strong> dùng nguồn pin trực tiếp cho servo. Chọn đúng bo Macaroon và servo chịu được 8,4 V khi pin đầy. “25 kg” là cách dự án gọi loại servo, không phải tải trọng robot. Dự án chưa công bố tải hữu ích hay thời lượng pin chuẩn.</p>
+</blockquote>
+</section><section id="s2"><h2><small>02</small>Chuẩn bị linh kiện</h2>
+<p>Cho một robot, cần một bo điều khiển đúng mẫu tích hợp ESP32 và hai mạch PWM PCA9685, 18 servo cùng loại, một công tắc SPST Ø12 mm và một bộ pin đúng cấu hình ở trên với giá đỡ và đầu nối tương thích. Chuẩn bị lục giác, tua vít nhỏ, cáp USB truyền dữ liệu và hộp kê chắc chắn.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Chi tiết</th>
+<th style="text-align: right;">Số lượng</th>
+<th>Vị trí</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Vít lục giác M2 × 6 mm</td>
+<td style="text-align: right;">36</td>
+<td>Cố định servo</td>
+</tr>
+<tr class="even">
+<td>Vít đầu chìm M2 × 12 mm</td>
+<td style="text-align: right;">180</td>
+<td>Ghép khung</td>
+</tr>
+<tr class="odd">
+<td>Đai ốc lục giác M2</td>
+<td style="text-align: right;">216</td>
+<td>Giữ vít</td>
+</tr>
+<tr class="even">
+<td>Chốt inox 304 M4 × 6 mm</td>
+<td style="text-align: right;">18</td>
+<td>Trục khớp</td>
+</tr>
+<tr class="odd">
+<td>Vòng bi MR74-2RS</td>
+<td style="text-align: right;">18</td>
+<td>Trong 4 mm, ngoài 7 mm, dày 2,5 mm</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Nguồn điện.</strong> Tài liệu dùng cell Li-ion 3,7 V, khuyến nghị từ 2.000 mAh mỗi cell. Cả ba bộ pin đều có điện áp danh định 7,4 V và khi đầy là 8,4 V. Đây là điện áp của bộ pin. Kiểm tra điện áp đầu ra của bo trước khi nối servo, nhất là khi thay bo hoặc thay loại servo.</p>
+<blockquote>
+<p><strong>An toàn pin.</strong> Ưu tiên bộ pin 2S hoàn chỉnh có mạch bảo vệ, đúng dòng tải và đầu cắm. Tránh cell rời tháo từ bộ pin cũ. Dùng bộ sạc tương thích theo hướng dẫn nhà sản xuất và luôn giám sát khi sạc. Ngắt nguồn trước khi đổi dây, kiểm tra cực âm và dương hai lần trước khi bật. <a href="https://www.cpsc.gov/Newsroom/News-Releases/2021/CPSC-Issues-Consumer-Safety-Warning-Serious-Injury-or-Death-Can-Occur-if-Lithium-Ion-Battery-Cells-Are-Separated-from-Battery-Packs-and-Used-to-Power-Devices">Cảnh báo về pin 18650 của CPSC</a></p>
+</blockquote>
+</section><section id="s3"><h2><small>03</small>In thử một chân</h2>
+<p>Mở STL hoặc dự án Bambu Studio trong thư mục tệp in của mẫu đã chọn. Dùng PLA hoặc PETG cho khung và TPU cho đầu bàn chân. Bắt đầu với lớp <strong>0,2 mm</strong>, độ đặc <strong>20–30%</strong>. Xem trước các lớp nhô ra để đặt gối đỡ khi cần. In thử một bộ khớp, đùi và bàn chân, kiểm tra độ khít của servo, chốt và vòng bi rồi mới in đủ sáu bộ.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Cụm</th>
+<th>Tên chi tiết và số lượng cho cả robot</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Thân</td>
+<td>body_base ×1, body_side ×6, body_top ×1, body_head ×1, body_servo_side ×12</td>
+</tr>
+<tr class="even">
+<td>Khoang pin</td>
+<td>body_battery ×1 cho Nougat và Macaroon, body_battery_top ×1 cho Mochi</td>
+</tr>
+<tr class="odd">
+<td>Khớp</td>
+<td>joint_bottom ×12, joint_cross ×6, joint_top ×12</td>
+</tr>
+<tr class="even">
+<td>Chân</td>
+<td>leg_bottom ×6, leg_side ×12, leg_top ×6</td>
+</tr>
+<tr class="odd">
+<td>Bàn chân</td>
+<td>foot_bottom ×6, foot_top ×6, foot_ground ×6, foot_tip ×6</td>
+</tr>
+<tr class="even">
+<td>Tùy chọn</td>
+<td>fence ×1 cho Macaroon</td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="s4"><h2><small>04</small>Nạp chương trình ESP32</h2>
+<ol type="1">
+<li><a href="https://github.com/netzerolabs/hexapod/archive/refs/heads/main.zip">Tải mã nguồn ZIP</a>, giải nén và giữ nguyên cấu trúc thư mục. Cài <a href="https://www.arduino.cc/en/software">Arduino IDE 2.x</a>.</li>
+<li>Vào <strong>File → Preferences → Additional Boards Manager URLs</strong> và thêm địa chỉ dưới đây. Mở <strong>Boards Manager</strong>, cài <strong>esp32 by Espressif Systems</strong>. Trong <strong>Library Manager</strong>, cài <strong>Adafruit PWM Servo Driver Library</strong> cùng các thư viện phụ thuộc.</li>
+</ol>
+<pre class="text"><code>https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json</code></pre>
+<ol start="3" type="1">
+<li>Mở <a href="https://github.com/netzerolabs/hexapod/blob/main/software/hexapod_esp32/hexapod_esp32.ino">hexapod_esp32.ino</a>. Trong <a href="https://github.com/netzerolabs/hexapod/blob/main/software/hexapod_esp32/robot.h">robot.h</a>, chỉ để một dòng dưới đây hoạt động. Thêm <code>//</code> trước hai dòng còn lại. Bản gốc chọn Nougat.</li>
+<li>Với bo tham chiếu, chọn <strong>ESP32 Dev Module</strong>, tốc độ nạp <strong>115200</strong>, Flash Frequency <strong>80 MHz</strong>, Partition Scheme <strong>Default 4MB with spiffs</strong>. Cắm USB, chọn <strong>Tools → Port</strong> rồi nhấn <strong>Upload</strong>.</li>
+<li>Mở <strong>Serial Monitor</strong> ở <strong>115200 baud</strong>. Đối chiếu tên sau chữ <code>Robot</code> với khung đang lắp và ghi lại IP. Nếu tên sai, sửa lựa chọn rồi nạp lại trước khi chạy servo.</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Mẫu</th>
+<th>Dòng giữ lại</th>
+<th>Wi-Fi mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nougat</td>
+<td><code>#define ROBOT_NOUGAT</code></td>
+<td><code>hexapod_nougat</code></td>
+</tr>
+<tr class="even">
+<td>Mochi</td>
+<td><code>#define ROBOT_MOCHI</code></td>
+<td><code>hexapod</code></td>
+</tr>
+<tr class="odd">
+<td>Macaroon</td>
+<td><code>#define ROBOT_MACAROON</code></td>
+<td><code>hexapod_macaroon</code></td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="s5"><h2><small>05</small>Đấu dây và đặt tâm servo</h2>
+<p>Nhìn từ trên xuống, đầu robot hướng ra xa bạn. L là bên trái, R là bên phải. Đánh dấu chân 1, 2, 3 từ trước ra sau. Gắn nhãn từng dây trước khi luồn vào thân. <strong>Các số trong ba cột cuối là kênh PCA9685</strong>, tra theo <a href="https://github.com/netzerolabs/hexapod/blob/main/software/hexapod_esp32/config.h">config.h</a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Chân</th>
+<th>PCA9685</th>
+<th style="text-align: right;">Hông</th>
+<th style="text-align: right;">Đùi</th>
+<th style="text-align: right;">Cẳng</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>L1</td>
+<td>0x40</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td>L2</td>
+<td>0x40</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="odd">
+<td>L3</td>
+<td>0x40</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td>R1</td>
+<td>0x41</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="odd">
+<td>R2</td>
+<td>0x41</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>R3</td>
+<td>0x41</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chân cho phép xuất PWM tác động ở mức thấp, GPIO 19 cho bên trái và GPIO 26 cho bên phải. Khi đã ngắt nguồn, đối chiếu tín hiệu, nguồn và mass theo ký hiệu trên bo. Mở sơ đồ đúng phiên bản để xem chiều đầu cắm.</p>
+<p class="gallery"><button class="photo"><img loading="lazy" src="robots/nougat/images/controller_connections.jpg" alt="Sơ đồ Nougat"><span>Sơ đồ Nougat ↗</span></button> <button class="photo"><img loading="lazy" src="robots/mochi/images/controller_connections.jpg" alt="Sơ đồ Mochi"><span>Sơ đồ Mochi ↗</span></button> <button class="photo"><img loading="lazy" src="robots/macaroon/images/macaroon_connection_1.jpg" alt="Macaroon mặt 1"><span>Macaroon mặt 1 ↗</span></button> <button class="photo"><img loading="lazy" src="robots/macaroon/images/macaroon_connection_2.jpg" alt="Macaroon mặt 2"><span>Macaroon mặt 2 ↗</span></button></p>
+<blockquote>
+<p><strong>Robot có thể tự đứng lên ngay khi thiết bị kết nối Wi-Fi.</strong> Cố định các servo chưa gắn tay đòn hoặc kê thân để chân chuyển động tự do. Đưa tay ra khỏi khớp, để công tắc trong tầm với. Nếu chuyển động bất thường, ngắt nguồn ngay.</p>
+</blockquote>
+<p>Bật bo, kết nối Wi-Fi 2,4 GHz theo bảng trên bằng mật khẩu mặc định <code>hexapod_1234</code>. Giữ kết nối dù điện thoại báo mạng không có Internet. Mở <a href="http://192.168.4.1/">192.168.4.1</a> rồi chọn <strong>Calibrate → Enter calibration</strong>. Servo về 90° cộng giá trị bù đã lưu. Kiểm tra giá trị cũ nếu dùng lại bo. Ngắt nguồn và giữ nguyên góc trục khi lắp tay đòn.</p>
+</section><section id="s6"><h2><small>06</small>Lắp thân và sáu chân</h2>
+<ol type="1">
+<li><strong>Thân.</strong> Đặt đế đúng hướng đầu robot. Lắp giá bên và các servo hông trước khi đậy nắp. Đặt bo, công tắc và khoang pin vào vị trí. Chừa dây đủ cho khớp xoay, tránh kẹp dưới nắp.</li>
+<li><strong>Khớp.</strong> Chia linh kiện thành ba bộ chuẩn và ba bộ đối xứng. Ghép hai mặt khớp với thanh ngang. Đặt vòng bi vào đúng ổ, luồn chốt thẳng. Nếu chốt mắc, kiểm tra ba via và độ đồng tâm trước khi tiếp tục.</li>
+<li><strong>Đùi.</strong> Ghép hai má bên với phần trên và dưới. Lắp servo theo ảnh động, xoay thử phần khớp tự do trước khi nối tay đòn. Tránh ép trục servo quay bằng tay.</li>
+<li><strong>Bàn chân.</strong> Ghép phần trên, dưới và đế tiếp đất, gắn đầu TPU. Mỗi bàn chân phải cùng chiều với cụm khớp tương ứng trong bảng.</li>
+<li><strong>Ghép vào thân.</strong> Lắp từng chân đã đánh dấu, giữ tư thế trung tính. Gá tay đòn lên trục, để vít tâm đủ lỏng để có thể chỉnh lại. Kiểm tra hành trình dây và cắm lại đúng kênh nếu đã tháo dây.</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Mẫu</th>
+<th>Khớp và bàn chân chuẩn</th>
+<th>Khớp và bàn chân đối xứng</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nougat</td>
+<td><strong>L1</strong>, R2, R3</td>
+<td><strong>R1</strong>, L2, L3</td>
+</tr>
+<tr class="even">
+<td>Mochi và Macaroon</td>
+<td>R1, R2, R3</td>
+<td>L1, L2, L3</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ảnh động lắp ráp.</strong> Chọn cụm cần xem trong hàng của robot đang làm. Các liên kết này cần Internet.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Mẫu</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://github.com/netzerolabs/hexapod/tree/main/robots/nougat/">Nougat</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/nougat/images/assembly_body.gif">Thân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/nougat/images/assembly_joint.gif">Khớp</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/nougat/images/assembly_leg.gif">Chân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/nougat/images/assembly_foot.gif">Bàn chân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/nougat/images/assembly_whole.gif">Toàn bộ</a></td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/netzerolabs/hexapod/tree/main/robots/mochi/">Mochi</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/mochi/images/assembly_body.gif">Thân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/mochi/images/assembly_joint.gif">Khớp</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/mochi/images/assembly_leg.gif">Chân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/mochi/images/assembly_foot.gif">Bàn chân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/mochi/images/assembly_whole.gif">Toàn bộ</a></td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/netzerolabs/hexapod/tree/main/robots/macaroon/">Macaroon</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/macaroon/images/assembly_body.gif">Thân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/macaroon/images/assembly_joint.gif">Khớp</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/macaroon/images/assembly_leg.gif">Chân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/macaroon/images/assembly_foot.gif">Bàn chân</a></td>
+<td><a href="https://github.com/netzerolabs/hexapod/blob/main/robots/macaroon/images/assembly_whole.gif">Toàn bộ</a></td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="s7"><h2><small>07</small>Cân chỉnh 18 khớp</h2>
+<p>Kê thân thật chắc, để cả sáu chân rời mặt bàn. Bật nguồn, kết nối lại và vào <strong>Calibrate → Enter calibration</strong>. Chỉnh lần lượt L1, L2, L3 rồi R1, R2, R3. Mỗi chân làm từ trong ra ngoài.</p>
+<ul>
+<li><strong>Khớp 1 – hông.</strong> Nhìn từ trên, đoạn hông vuông góc với cạnh thân tại điểm gắn.</li>
+<li><strong>Khớp 2 – đùi.</strong> Nhìn ngang, đùi song song với mặt bàn khi thân nằm ngang.</li>
+<li><strong>Khớp 3 – cẳng.</strong> Cẳng chân tạo góc 90° với đùi.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Mẫu</th>
+<th>Nhìn từ trước</th>
+<th>Nhìn từ trên</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nougat</td>
+<td><button class="photo"><img loading="lazy" src="robots/nougat/images/calibration_1.jpg" alt="Mặt trước"><span>Mặt trước ↗</span></button></td>
+<td><button class="photo"><img loading="lazy" src="robots/nougat/images/calibration_2.jpg" alt="Mặt trên"><span>Mặt trên ↗</span></button></td>
+</tr>
+<tr class="even">
+<td>Mochi</td>
+<td><button class="photo"><img loading="lazy" src="robots/mochi/images/calibration_1.jpg" alt="Mặt trước"><span>Mặt trước ↗</span></button></td>
+<td><button class="photo"><img loading="lazy" src="robots/mochi/images/calibration_2.jpg" alt="Mặt trên"><span>Mặt trên ↗</span></button></td>
+</tr>
+<tr class="odd">
+<td>Macaroon</td>
+<td><button class="photo"><img loading="lazy" src="robots/macaroon/images/calibration_1.jpg" alt="Mặt trước"><span>Mặt trước ↗</span></button></td>
+<td><button class="photo"><img loading="lazy" src="robots/macaroon/images/calibration_2.jpg" alt="Mặt trên"><span>Mặt trên ↗</span></button></td>
+</tr>
+</tbody>
+</table></div>
+<ol type="1">
+<li>Dùng <strong>+ / −</strong> chỉnh từng nấc, quan sát phản ứng ngay. Một nấc xấp xỉ 0,44°. Giao diện giới hạn mức bù trong ±100 nấc.</li>
+<li>Nếu cần bù quá <strong>25 nấc</strong> theo một trong hai chiều, ngắt điện, đặt lại tay đòn lệch một răng theo hướng cần sửa. Bật lại, đưa mức bù về gần 0 và tinh chỉnh.</li>
+<li>Nhấn <strong>Save to robot</strong>, chờ thông báo <strong>Offsets saved to flash!</strong>. Nút <strong>Reload</strong> chỉ đọc lại giá trị đang dùng. Thoát bằng <strong>Exit</strong>, chờ robot về tư thế nghỉ.</li>
+<li>Ngắt nguồn, siết vít tâm của cả 18 tay đòn. Bật lại trên giá kê, kiểm tra tư thế và xác nhận các giá trị bù vẫn còn sau khi khởi động.</li>
+</ol>
+</section><section id="s8"><h2><small>08</small>Chạy thử và điều khiển</h2>
+<p>Đặt robot trên nền phẳng, thoáng, cách xa mép bàn. Mở <strong>Drive</strong>, hạ <strong>Gait speed</strong> về 20% để thử. Mặc định sau khi bật là 60%, dải điều chỉnh 20–100%. Nhấn tiến thật ngắn rồi thả. Quan sát sáu điểm tiếp đất trước khi thử lùi và xoay. Nếu thân nghiêng hoặc chân kéo lê, dừng và kiểm tra đúng chân đó.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Điều khiển</th>
+<th>Tác dụng</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Giữ vòng trong</td>
+<td>Đi theo tám hướng, thả để dừng</td>
+</tr>
+<tr class="even">
+<td>Vòng ngoài</td>
+<td>Tiến hoặc lùi nhanh, xoay tại chỗ</td>
+</tr>
+<tr class="odd">
+<td>W A S D hoặc phím mũi tên</td>
+<td>Di chuyển</td>
+</tr>
+<tr class="even">
+<td>Q / E và phím cách</td>
+<td>Xoay trái / phải và dừng</td>
+</tr>
+<tr class="odd">
+<td>Relax / Wake</td>
+<td>Thả lỏng / kích hoạt servo. Đỡ thân trước khi thả lỏng</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Wi-Fi gia đình.</strong> Chọn <strong>WiFi → Scan for networks</strong>, chọn mạng 2,4 GHz tin cậy, nhập mật khẩu và nhấn <strong>Save and reboot</strong>. Trở lại cùng mạng, mở <code>http://hexapod-nougat.local/</code>, thay nougat bằng mochi hoặc macaroon theo mẫu, hoặc dùng IP trên Serial Monitor. Nếu sau 10 giây chưa kết nối được, robot sẽ phát lại Wi-Fi riêng. Khi dùng mạng gia đình, lần mở trang hoặc gói UDP đầu tiên có thể kích hoạt động tác đứng lên.</p>
+<p><strong>Thông số điều khiển.</strong> Cổng UDP 1234 dùng gói little-endian. Lệnh dáng đi 0xA5 dài 6–7 byte, hết hạn sau 500 ms. Gói tư thế 0xA6 dài 44 byte điều khiển 18 khớp ở 50 Hz, trở về chờ sau 1 giây mất dữ liệu. Gói 0xA7 quản lý phiên, 0xA8 hỏi phiên bản. Xem <a href="https://github.com/netzerolabs/hexapod/blob/main/software/hexapod_esp32/README.md">giao thức ESP32</a> và <a href="https://github.com/netzerolabs/hexapod/blob/main/software/path_tool/README.md">công cụ tạo dáng đi</a>.</p>
+</section><section id="s9"><h2><small>09</small>Xử lý sự cố</h2>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Triệu chứng</th>
+<th>Kiểm tra theo thứ tự</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Không nạp được</td>
+<td>Đổi cáp dữ liệu, kiểm tra cổng và loại bo. Thử giữ BOOT khi bắt đầu nạp.</td>
+</tr>
+<tr class="even">
+<td>Mất cả một bên chân</td>
+<td>Tắt nguồn, kiểm tra đầu nối, địa chỉ I²C và chân cho phép PWM của bên đó.</td>
+</tr>
+<tr class="odd">
+<td>Một khớp chạy sai</td>
+<td>Ngắt nguồn. Đối chiếu nhãn dây, thứ tự kênh L3 hoặc R1, chiều khớp và răng tay đòn.</td>
+</tr>
+<tr class="even">
+<td>Bước lệch sau khi bật lại</td>
+<td>Kiểm tra đúng mẫu khi khởi động, vít tâm và thông báo lưu bù. Xem lại cặp chân trước Nougat.</td>
+</tr>
+<tr class="odd">
+<td>Không mở được trang</td>
+<td>Kiểm tra đang dùng mạng riêng hay mạng gia đình. Dùng HTTP với IP in ra trên Serial Monitor.</td>
+</tr>
+<tr class="even">
+<td>Không nạp qua Wi-Fi</td>
+<td>Nạp USB lần đầu. Khởi động lại, chưa gửi lệnh chạy, chọn Tools → Port → Network Ports rồi Upload. Kê thân vì servo sẽ thả lỏng.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Trước khi dùng chung mạng</strong>, đổi mật khẩu điểm truy cập <code>APPSK</code> và đặt <code>OTA_PASSWORD</code> trong config.h rồi nạp lại. OTA mặc định chưa đặt mật khẩu. Giữ thông tin riêng ngoài kho công khai.</p>
+<hr />
+<p>Bản hướng dẫn tiếng Việt dựa trên tài liệu và firmware <a href="https://github.com/netzerolabs/hexapod">netzerolabs/hexapod</a> tại <a href="https://github.com/netzerolabs/hexapod/tree/46124edb780998b03161fa5e52f11a5dce17e15f">46124ed</a>. Thiết kế, ảnh và phần mềm gốc © 2024 đến nay <a href="https://rookidroid.com/">Rookidroid</a>. <a href="https://github.com/netzerolabs/hexapod/blob/main/LICENSE">Giấy phép GNU GPL v3</a>. Hướng dẫn tập trung vào ESP32. Firmware Pico W cũ đã dừng bảo trì.</p>
+</section></article></main><dialog aria-label="Ảnh chi tiết"><button>Đóng ×</button><img alt=""></dialog>
+<script>
+const d=document.querySelector('dialog'),pic=d.querySelector('img');
+document.querySelectorAll('.photo').forEach(b=>b.onclick=()=>{const im=b.querySelector('img');pic.src=im.src;pic.alt=im.alt;pic.className='';d.showModal();d.scrollTo(0,0)});
+d.querySelector('button').onclick=()=>d.close();pic.onclick=()=>pic.classList.toggle('zoom');
+function current(){let id='s1';document.querySelectorAll('section').forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.35)id=s.id});document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id))}
+addEventListener('scroll',current);current()
+</script></html>
